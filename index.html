@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よろけ歌 v0.4 (AI連携版)</title>
+<style>
+body{font-family:sans-serif;max-width:700px;margin:auto;padding:15px}
+textarea,select,button,input{width:100%;padding:10px;margin:5px 0;font-size:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.box{border:1px solid #ccc;padding:10px;margin-top:10px}
+#prompt-box { background: #f0f7ff; border: 1px solid #b3d7ff; }
+.copy-btn { background: #007bff; color: white; border: none; cursor: pointer; border-radius: 4px; }
+.copy-btn:hover { background: #0056b3; }
+</style>
+</head>
+<body>
+
+<h2>よろけ歌 v0.4（AI連携・プロンプト生成版）</h2>
+
+<textarea id="seed" rows="3" placeholder="一節を入力（例：門番金歯 鴨南蛮）"></textarea>
+
+<select id="mode">
+<option value="ChatGPT風（韻・転がし）">ChatGPT風（韻・転がし）</option>
+<option value="Gemini風（連想）">Gemini風（連想）</option>
+<option value="混合モード">混合モード</option>
+</select>
+
+<div class="grid">
+<button onclick="go('転がす')">転がす</button>
+<button onclick="go('韻を足す')">韻を足す</button>
+<button onclick="go('カオス化')">カオス化</button>
+<button onclick="go('意外語混入')">意外語混入</button>
+<button onclick="go('ことわざ崩し')">ことわざ崩し</button>
+<button onclick="go('古語混入')">古語混入</button>
+</div>
+
+<div class="box" id="prompt-box" style="display:none;">
+<h3> AIへの指示（これをコピーしてチャットに貼ってください）</h3>
+<textarea id="prompt-out" rows="6" readonly onclick="this.select()"></textarea>
+<button class="copy-btn" onclick="copyPrompt()">指示文をコピーする</button>
+</div>
+
+<div class="box">
+<h3>候補（AIの返答をここにメモできます）</h3>
+<textarea id="ai-reply" rows="4" placeholder="AIが返してきたよろけ言葉をここに貼り付けて保存できます"></textarea>
+<button onclick="save()">履歴に保存</button>
+</div>
+
+<div class="box">
+<h3>履歴（新しい順）</h3>
+<input id="search" placeholder="言葉検索" oninput="loadHistory()">
+<div id="history"></div>
+</div>
+
+<script>
+function go(type){
+    let s = seed.value || "門番金歯 鴨南蛮";
+    let m = mode.value;
+    
+    // AIにそのまま渡せる完璧な指示文をその場で組み立てる
+    let p = `あなたは「よろけ歌」の創作支援AIです。以下の条件で、新しく面白いよろけ言葉・フレーズの候補を【3つ】出力してください。
+
+■選択されたモード: ${m}
+■実行する操作: ${type}
+■ベースになる言葉: ${s}
+
+【出力ルール】
+・言葉の響き、韻、リズム（ナンセンスな面白さ）を重視すること。
+・解説などは一切不要です。候補のフレーズだけを箇条書きで3つ出力してください。`;
+
+    document.getElementById("prompt-out").value = p;
+    document.getElementById("prompt-box").style.display = "block";
+}
+
+function copyPrompt() {
+    let t = document.getElementById("prompt-out");
+    t.select();
+    document.execCommand("copy");
+    alert("AIへの指示文をコピーしました！このままChatGPTやGeminiの画面に貼り付けて（Ctrl+V）送信してください。");
+}
+
+function save(){
+    let val = document.getElementById("ai-reply").value;
+    if(!val) {
+        val = seed.value;
+    }
+    if(!val) return;
+    
+    let d=JSON.parse(localStorage.getItem("yoroke_v4")||"[]");
+    d.unshift(val);
+    localStorage.setItem("yoroke_v4",JSON.stringify(d));
+    document.getElementById("ai-reply").value = "";
+    loadHistory();
+}
+
+function loadHistory(){
+    let q=search.value||"";
+    let d=JSON.parse(localStorage.getItem("yoroke_v4")||"[]");
+    let f=d.filter(x=>x.includes(q));
+    history.innerHTML=f.map(x=>"• "+x.replace(/\n/g, '<br>• ')).join("<br>");
+}
+loadHistory();
+</scri
+
